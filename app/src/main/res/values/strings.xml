@@ -204,4 +204,5 @@
     <string name="models_updated">Phone models updated</string>
     <string name="models_up_to_date">Phone models are already up to date</string>
     <string name="models_sync_failed">Could not sync. Check your internet and try again.</string>
+    <string name="pin_wait">Too many wrong tries. Try again in %1$d seconds.</string>
 </resources>

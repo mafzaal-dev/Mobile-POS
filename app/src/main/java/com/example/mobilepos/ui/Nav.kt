@@ -27,7 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,11 +58,12 @@ private val tabs = listOf(
 
 @Composable
 fun AppRoot() {
-    val prefs = app().prefs
-    // Locked on every cold start when a PIN is set; first launch offers to set one.
-    var unlocked by rememberSaveable { mutableStateOf(!prefs.hasPin && prefs.pinAsked) }
+    val app = app()
+    val prefs = app.prefs
+    // Locked on every process start when a PIN is set; first launch offers to set one.
+    var unlocked by remember { mutableStateOf(app.unlocked || (!prefs.hasPin && prefs.pinAsked)) }
     if (!unlocked) {
-        LockScreen(onUnlocked = { unlocked = true })
+        LockScreen(onUnlocked = { app.unlocked = true; unlocked = true })
         return
     }
 

@@ -12,6 +12,9 @@ class App : Application() {
     val prefs by lazy { Prefs(this) }
     val phoneModels by lazy { PhoneModels(this) }
 
+    /** In memory only: resets whenever the process dies, so a restored task asks for the PIN again. */
+    var unlocked = false
+
     override fun onCreate() {
         super.onCreate()
         phoneModels.syncIfStale(prefs) // background; does nothing when offline

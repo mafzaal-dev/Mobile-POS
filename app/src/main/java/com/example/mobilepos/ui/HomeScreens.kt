@@ -56,6 +56,10 @@ fun LockScreen(onUnlocked: () -> Unit) {
     var pin by rememberSaveable { mutableStateOf("") }
     var confirm by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
+    var wait by remember { mutableStateOf(prefs.pinWaitMillis()) }
+    LaunchedEffect(wait > 0) {
+        while (wait > 0) { kotlinx.coroutines.delay(1000); wait = prefs.pinWaitMillis() }
+    }
 
     Column(
         Modifier.fillMaxSize().padding(32.dp),
@@ -70,16 +74,21 @@ fun LockScreen(onUnlocked: () -> Unit) {
         PinField(stringResource(R.string.pin), pin) { pin = it; error = null }
         if (setup) PinField(stringResource(R.string.confirm_pin), confirm) { confirm = it; error = null }
         error?.let { Text(stringResource(it), color = Negative) }
+        if (wait > 0) Text(stringResource(R.string.pin_wait, (wait + 999) / 1000), color = Negative)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = {
+        Button(enabled = setup || wait == 0L, onClick = {
             if (setup) {
                 when {
                     pin.length < 4 -> error = R.string.pin_too_short
                     pin != confirm -> error = R.string.pin_mismatch
                     else -> { prefs.setPin(pin); prefs.pinAsked = true; onUnlocked() }
                 }
-            } else if (prefs.checkPin(pin)) onUnlocked() else { error = R.string.wrong_pin; pin = "" }
-        }, Modifier.fillMaxWidth()) { Text(stringResource(if (setup) R.string.save else R.string.unlock)) }
+            } else if (prefs.checkPin(pin)) onUnlocked() else {
+                wait = prefs.pinWaitMillis()
+                error = if (wait > 0) null else R.string.wrong_pin
+                pin = ""
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (setup) R.string.save else R.string.unlock)) }
         if (setup) TextButton(onClick = { prefs.pinAsked = true; onUnlocked() }) { Text(stringResource(R.string.skip_no_pin)) }
     }
 }

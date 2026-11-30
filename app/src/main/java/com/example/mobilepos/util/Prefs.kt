@@ -43,9 +43,20 @@ class Prefs(context: Context) {
         putString("pinHash", hash(salt, pin))
     }
 
+    /** Millis until another PIN attempt is allowed (0 = now). Survives app restarts. */
+    fun pinWaitMillis(): Long = (sp.getLong("pinLockedUntil", 0) - System.currentTimeMillis()).coerceAtLeast(0)
+
+    /** Checks the PIN. After 5 wrong tries each further miss locks entry for 30s, 60s, 120s... (max 1h). */
     fun checkPin(pin: String): Boolean {
         val salt = sp.getString("pinSalt", null) ?: return true
-        return MessageDigest.isEqual(hash(salt, pin).toByteArray(), sp.getString("pinHash", "")!!.toByteArray())
+        if (pinWaitMillis() > 0) return false
+        val ok = MessageDigest.isEqual(hash(salt, pin).toByteArray(), sp.getString("pinHash", "")!!.toByteArray())
+        val fails = if (ok) 0 else sp.getInt("pinFails", 0) + 1
+        sp.edit {
+            putInt("pinFails", fails)
+            if (fails >= 5) putLong("pinLockedUntil", System.currentTimeMillis() + minOf(30_000L shl (fails - 5).coerceAtMost(7), 3_600_000L))
+        }
+        return ok
     }
 
     private fun hash(salt: String, pin: String) =

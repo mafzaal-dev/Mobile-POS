@@ -204,4 +204,5 @@
     <string name="models_updated">فون ماڈلز اپڈیٹ ہو گئے</string>
     <string name="models_up_to_date">فون ماڈلز پہلے سے تازہ ہیں</string>
     <string name="models_sync_failed">اپڈیٹ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔</string>
+    <string name="pin_wait">بہت زیادہ غلط کوششیں۔ %1$d سیکنڈ بعد دوبارہ کوشش کریں۔</string>
 </resources>
