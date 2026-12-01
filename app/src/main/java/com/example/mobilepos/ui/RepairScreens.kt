@@ -186,6 +186,8 @@ private fun RepairDetailScreen(id: Long, nav: NavController) {
     var addingPart by remember { mutableStateOf(false) }
     var delivering by remember { mutableStateOf(false) }
     var cancelling by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val outOfStock = stringResource(R.string.out_of_stock)
 
     val r = row ?: return
     val job = r.job
@@ -196,6 +198,7 @@ private fun RepairDetailScreen(id: Long, nav: NavController) {
 
     if (addingPart) ProductPickerDialog(partsFirst = true, onDismiss = { addingPart = false }, onPick = { p ->
         addingPart = false
+        if (p.qty < 1) { scope.launch { snackbar.showSnackbar(outOfStock.format(p.qty)) }; return@ProductPickerDialog }
         scope.launch { dao.addRepairPart(RepairPart(jobId = id, productId = p.id, name = p.title, qty = 1, unitCost = p.costPrice, unitPrice = p.salePrice)) }
     })
     if (delivering) DeliverDialog(job, partsTotal, onDismiss = { delivering = false }) { labour, paidNow ->
@@ -204,7 +207,7 @@ private fun RepairDetailScreen(id: Long, nav: NavController) {
     if (cancelling) ConfirmDialog(stringResource(R.string.confirm_cancel_repair), onConfirm = { scope.launch { dao.cancelRepair(id) } }, onDismiss = { cancelling = false })
 
     Screen(
-        stringResource(R.string.repair_n, id), onBack = { nav.popBackStack() },
+        stringResource(R.string.repair_n, id), onBack = { nav.popBackStack() }, snackbar = snackbar,
         actions = {
             IconButton(onClick = { shareFile(context, repairSlipPdf(context, app.prefs, r, parts)) }) {
                 Icon(Icons.Default.Share, stringResource(R.string.share_slip))

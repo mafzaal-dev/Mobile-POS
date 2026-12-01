@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -53,6 +54,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +66,7 @@ import com.example.mobilepos.R
 import com.example.mobilepos.data.Category
 import com.example.mobilepos.data.MoveType
 import com.example.mobilepos.data.Product
+import com.example.mobilepos.data.searchProducts
 import com.example.mobilepos.util.codeId
 import com.example.mobilepos.util.dateTime
 import com.example.mobilepos.util.rs
@@ -78,7 +82,7 @@ fun ProductListScreen(nav: NavController, lowInitially: Boolean) {
     var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     var scanning by remember { mutableStateOf(false) }
     val categories by remember { dao.categories() }.collectAsStateWithLifecycle(emptyList())
-    val list by remember(q, lowOnly, categoryId) { dao.products(q.trim(), codeId(q), categoryId, lowOnly) }
+    val list by remember(q, lowOnly, categoryId) { dao.searchProducts(q, categoryId, lowOnly) }
         .collectAsStateWithLifecycle(emptyList())
 
     if (scanning) BarcodeScanner(onResult = { q = it; scanning = false }, onDismiss = { scanning = false })
@@ -214,11 +218,18 @@ fun ProductEditScreen(id: Long, scannedBarcode: String, onBack: () -> Unit) {
             Field(stringResource(R.string.name_required), name, { name = it; nameError = false })
             if (nameError) Text(stringResource(R.string.name_needed), color = Negative)
             Text(stringResource(R.string.category), style = MaterialTheme.typography.labelLarge)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val catRow = rememberLazyListState()
+            // Keep the chosen category in view (a new one sorts anywhere in the row).
+            LaunchedEffect(categoryId, categories) {
+                val i = categories.indexOfFirst { it.id == categoryId }
+                if (i >= 0) catRow.animateScrollToItem(i + 1)
+            }
+            LazyRow(state = catRow, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // "Add" first so it stays visible however many categories exist.
+                item { AssistChip({ addingCategory = true }, { Text(stringResource(R.string.add)) }, leadingIcon = { Icon(Icons.Default.Add, null) }) }
                 items(categories, key = { it.id }) { c ->
                     FilterChip(categoryId == c.id, { categoryId = if (categoryId == c.id) null else c.id }, { Text(c.name) })
                 }
-                item { AssistChip({ addingCategory = true }, { Text(stringResource(R.string.add)) }, leadingIcon = { Icon(Icons.Default.Add, null) }) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(stringResource(R.string.brand), brand, { brand = it }, Modifier.weight(1f))
@@ -329,10 +340,12 @@ private fun AdjustStockDialog(p: Product, onDismiss: () -> Unit) {
 @Composable
 fun TextInputDialog(title: String, initial: String = "", onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() } // open the keyboard straight away
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Field("", text, { text = it }) },
+        text = { Field(title, text, { text = it }, Modifier.fillMaxWidth().focusRequester(focus)) },
         confirmButton = {
             TextButton(enabled = text.isNotBlank(), onClick = { onDone(text.trim()); onDismiss() }) { Text(stringResource(R.string.save)) }
         },

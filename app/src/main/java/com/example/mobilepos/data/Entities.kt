@@ -179,7 +179,7 @@ data class Expense(
 data class PartyWithBalance(@Embedded val party: Party, val balance: Long)
 
 /** One line in a customer/supplier ledger. balance effect = amount - paid. */
-data class LedgerRow(val date: Long, val kind: String, val ref: Long, val amount: Long, val paid: Long)
+data class LedgerRow(val date: Long, val kind: String, val ref: Long, val amount: Long, val paid: Long, val note: String)
 
 data class ProductQty(val productId: Long, val qty: Int)
 

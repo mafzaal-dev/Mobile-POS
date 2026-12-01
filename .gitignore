@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release signing key: never commit, back it up safely
+/release/
+*.jks
+keystore.properties

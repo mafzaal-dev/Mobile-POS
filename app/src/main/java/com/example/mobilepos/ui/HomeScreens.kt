@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
@@ -34,6 +33,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,7 +69,10 @@ fun LockScreen(onUnlocked: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.primary)
+        AppLogo(96.dp)
+        Spacer(Modifier.height(8.dp))
+        Text(app().prefs.shopName.ifBlank { stringResource(R.string.app_name) }, style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
         Text(stringResource(if (setup) R.string.set_pin_title else R.string.enter_pin), style = MaterialTheme.typography.titleLarge)
         if (setup) Text(stringResource(R.string.set_pin_hint), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -94,7 +100,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
 }
 
 @Composable
-private fun PinField(label: String, value: String, onChange: (String) -> Unit) {
+fun PinField(label: String, value: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = { v -> onChange(v.filter { it.isDigit() }.take(8)) },
@@ -177,10 +183,24 @@ fun HomeScreen(nav: NavController) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatCard(stringResource(R.string.low_stock), low.toString(), Modifier.weight(1f), color = if (low > 0) Negative else Color.Unspecified) {
-                    nav.navigate("products?low=true")
+                    nav.navigateTab("products?low=true", restore = false)
                 }
                 StatCard(stringResource(R.string.open_repairs), openRepairs.toString(), Modifier.weight(1f)) { nav.navigateTab("repairs") }
             }
         }
     }
+}
+
+/** The launcher logo (same drawables), drawn as a rounded tile. */
+@Composable
+fun AppLogo(size: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground),
+        contentDescription = stringResource(R.string.app_name),
+        modifier = Modifier.size(size)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.24f))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF19B587), Color(0xFF0A5A46))))
+            // The art is drawn for a 108dp adaptive-icon canvas; enlarge it to fill the tile.
+            .graphicsLayer(scaleX = 1.6f, scaleY = 1.6f),
+    )
 }

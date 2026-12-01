@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -24,8 +26,21 @@ android {
         buildConfigField("String", "MODELS_URL", "\"https://raw.githubusercontent.com/mafzaal-dev/Mobile-POS/main/app/src/main/assets/phone_models.json\"")
     }
 
+    // Release key lives in /release (git-ignored). Without it, release builds are left unsigned.
+    val keyProps = rootProject.file("release/keystore.properties").takeIf { it.exists() }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+    signingConfigs {
+        if (keyProps != null) create("release") {
+            storeFile = rootProject.file("release/" + keyProps.getProperty("storeFile"))
+            storePassword = keyProps.getProperty("storePassword")
+            keyAlias = keyProps.getProperty("keyAlias")
+            keyPassword = keyProps.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            if (keyProps != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

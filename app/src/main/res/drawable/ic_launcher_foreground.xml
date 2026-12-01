@@ -1,30 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mobile POS logo: phone with a shopping bag and a barcode badge -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.7" android:scaleY="0.7" android:translateX="12.35" android:translateY="15.85">
+        <path android:fillColor="#2E000000" android:pathData="M45.5,26.5 H65.5 A8,8 0 0 1 73.5,34.5 V78.5 A8,8 0 0 1 65.5,86.5 H45.5 A8,8 0 0 1 37.5,78.5 V34.5 A8,8 0 0 1 45.5,26.5 Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M43,23 H63 A8,8 0 0 1 71,31 V76 A8,8 0 0 1 63,84 H43 A8,8 0 0 1 35,76 V31 A8,8 0 0 1 43,23 Z"/>
+        <path android:pathData="M42,30 H64 A3,3 0 0 1 67,33 V71 A3,3 0 0 1 64,74 H42 A3,3 0 0 1 39,71 V33 A3,3 0 0 1 42,30 Z">
+            <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="40" android:startY="31" android:endX="68" android:endY="73"><item android:offset="0" android:color="#FF0F7A5E"/><item android:offset="1" android:color="#FF0A5A46"/></gradient></aapt:attr>
+        </path>
+        <path android:fillColor="#590A5A46" android:pathData="M49.9,26 H56.1 A0.9,0.9 0 0 1 57,26.9 V26.900000000000002 A0.9,0.9 0 0 1 56.1,27.8 H49.9 A0.9,0.9 0 0 1 49,26.900000000000002 V26.9 A0.9,0.9 0 0 1 49.9,26 Z"/>
+        <path android:fillColor="#590A5A46" android:pathData="M50.8,79 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z"/>
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M48.5,46 V43.2 A4.5,4.5 0 0 1 57.5,43.2 V46"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M44.6,45 H61.4 A1.4,1.4 0 0 1 62.8,46.5 L61.9,64 A1.8,1.8 0 0 1 60.1,65.7 H45.9 A1.8,1.8 0 0 1 44.1,64 L43.2,46.5 A1.4,1.4 0 0 1 44.6,45 Z"/>
+        <path android:fillColor="#FF0F7A5E" android:pathData="M47.8,50 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0 Z M55.8,50 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0 Z"/>
+        <path android:fillColor="#FFFFB300" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5" android:pathData="M67,60 H77 A7,7 0 0 1 84,67 V77 A7,7 0 0 1 77,84 H67 A7,7 0 0 1 60,77 V67 A7,7 0 0 1 67,60 Z"/>
+        <path android:fillColor="#FF3E2700" android:pathData="M66.0,66 H67.0 A0.5,0.5 0 0 1 67.5,66.5 V77.5 A0.5,0.5 0 0 1 67.0,78 H66.0 A0.5,0.5 0 0 1 65.5,77.5 V66.5 A0.5,0.5 0 0 1 66.0,66 Z M69.5,66 H69.7 A0.5,0.5 0 0 1 70.2,66.5 V77.5 A0.5,0.5 0 0 1 69.7,78 H69.5 A0.5,0.5 0 0 1 69,77.5 V66.5 A0.5,0.5 0 0 1 69.5,66 Z M72.1,66 H73.5 A0.5,0.5 0 0 1 74.0,66.5 V77.5 A0.5,0.5 0 0 1 73.5,78 H72.1 A0.5,0.5 0 0 1 71.6,77.5 V66.5 A0.5,0.5 0 0 1 72.1,66 Z M75.9,66 H76.10000000000001 A0.5,0.5 0 0 1 76.60000000000001,66.5 V77.5 A0.5,0.5 0 0 1 76.10000000000001,78 H75.9 A0.5,0.5 0 0 1 75.4,77.5 V66.5 A0.5,0.5 0 0 1 75.9,66 Z M78.3,66 H78.7 A0.5,0.5 0 0 1 79.2,66.5 V77.5 A0.5,0.5 0 0 1 78.7,78 H78.3 A0.5,0.5 0 0 1 77.8,77.5 V66.5 A0.5,0.5 0 0 1 78.3,66 Z"/>
+    </group>
 </vector>

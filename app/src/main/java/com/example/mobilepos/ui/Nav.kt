@@ -30,6 +30,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -70,6 +73,10 @@ fun AppRoot() {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route?.substringBefore("?")
+    // Leaving a form with the keyboard open used to hand focus to the next screen's search box.
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(entry) { focus.clearFocus(); keyboard?.hide() }
     Scaffold(
         bottomBar = {
             if (tabs.any { it.route == current }) NavigationBar {
@@ -119,11 +126,20 @@ fun AppRoot() {
     }
 }
 
-/** Bottom-tab navigation: one copy of each tab, state kept when switching. */
-fun NavController.navigateTab(route: String) = navigate(route) {
-    popUpTo(graph.findStartDestination().id) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
+/**
+ * Bottom-tab navigation: one copy of each tab, state kept when switching.
+ * Home is the start destination, so "going home" is just popping back to it (navigating to the
+ * start destination with save/restore state is a no-op in Navigation and left users stuck).
+ * [restore] = false opens the tab fresh, e.g. Products pre-filtered to low stock.
+ */
+fun NavController.navigateTab(route: String, restore: Boolean = true) {
+    val start = graph.findStartDestination().id
+    if (route == "home") { popBackStack(start, inclusive = false); return }
+    navigate(route) {
+        popUpTo(start) { saveState = restore }
+        launchSingleTop = true
+        restoreState = restore
+    }
 }
 
 @Composable

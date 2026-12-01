@@ -1,5 +1,6 @@
 package com.example.mobilepos.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -80,6 +81,9 @@ class CartViewModel : ViewModel() {
     val total get() = (subtotal - discount.toAmount()).coerceAtLeast(0)
     val paidAmount get() = paid?.toAmount() ?: total
 
+    /** What gets recorded: anything above the total is change handed back, not credit. */
+    val paidRecorded get() = minOf(paidAmount, total)
+
     /** Adds one unit. [limit] caps the quantity (stock on hand when selling). Returns false if capped. */
     fun add(p: Product, price: Long, limit: Int = Int.MAX_VALUE): Boolean {
         val i = lines.indexOfFirst { it.product.id == p.id }
@@ -94,11 +98,19 @@ class CartViewModel : ViewModel() {
     }
 }
 
+/**
+ * Activity-scoped, so a half-built cart survives Back / switching tabs and is only
+ * cleared when the sale is saved (screen-scoped VMs died with the screen and lost the cart).
+ */
+@Composable
+private fun cartViewModel(key: String): CartViewModel =
+    viewModel(viewModelStoreOwner = LocalActivity.current as androidx.activity.ComponentActivity, key = key)
+
 private val methods = listOf("Cash", "Bank", "JazzCash", "Easypaisa")
 
 @Composable
 fun SellScreen(nav: NavController) {
-    val vm: CartViewModel = viewModel(key = "sell")
+    val vm = cartViewModel("sell")
     val dao = app().dao
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -135,7 +147,7 @@ fun SellScreen(nav: NavController) {
                 }
                 val sale = Sale(
                     customerId = vm.party?.id, subtotal = vm.subtotal, discount = vm.discount.toAmount(),
-                    total = vm.total, paid = vm.paidAmount, method = vm.method,
+                    total = vm.total, paid = vm.paidRecorded, method = vm.method,
                 )
                 val id = dao.createSale(sale, items)
                 vm.clear()
@@ -147,7 +159,7 @@ fun SellScreen(nav: NavController) {
 
 @Composable
 fun PurchaseScreen(onBack: () -> Unit) {
-    val vm: CartViewModel = viewModel(key = "purchase")
+    val vm = cartViewModel("purchase")
     val dao = app().dao
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -171,7 +183,7 @@ fun PurchaseScreen(onBack: () -> Unit) {
         onSave = {
             scope.launch {
                 val items = vm.lines.map { PurchaseItem(productId = it.product.id, name = it.product.title, qty = it.qty, unitCost = it.price) }
-                dao.createPurchase(Purchase(supplierId = vm.party?.id, total = vm.total, paid = vm.paidAmount), items)
+                dao.createPurchase(Purchase(supplierId = vm.party?.id, total = vm.total, paid = vm.paidRecorded), items)
                 vm.clear()
                 onBack()
             }
@@ -240,32 +252,40 @@ private fun CartEditor(
                     )
                     HorizontalDivider()
                 }
+                // Checkout details scroll with the cart so nothing is cut off on short/landscape screens.
+                if (vm.lines.isNotEmpty()) item {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        InputChip(
+                            selected = vm.party != null,
+                            onClick = { pickingParty = true },
+                            label = {
+                                Text(vm.party?.name ?: stringResource(if (partyType == PartyType.CUSTOMER) R.string.walk_in_customer else R.string.choose_supplier))
+                            },
+                            leadingIcon = { Icon(Icons.Default.Person, null) },
+                            trailingIcon = { if (vm.party != null) Icon(Icons.Default.Close, null, Modifier.clickable { vm.party = null }) },
+                        )
+                        TotalRow(stringResource(R.string.subtotal), vm.subtotal)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NumberField(stringResource(R.string.discount), vm.discount, { vm.discount = it }, Modifier.weight(1f))
+                            // Empty = paid in full; the total shows as a hint.
+                            NumberField(stringResource(R.string.paid), vm.paid.orEmpty(), { vm.paid = it.ifEmpty { null } }, Modifier.weight(1f), placeholder = vm.total.toString())
+                        }
+                        if (showMethod) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            methods.forEach { m -> FilterChip(vm.method == m, { vm.method = m }, { Text(m) }) }
+                        }
+                    }
+                }
             }
+            // Only the total and Save stay pinned, so they are always reachable.
             if (vm.lines.isNotEmpty()) Surface(tonalElevation = 3.dp) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    InputChip(
-                        selected = vm.party != null,
-                        onClick = { pickingParty = true },
-                        label = {
-                            Text(vm.party?.name ?: stringResource(if (partyType == PartyType.CUSTOMER) R.string.walk_in_customer else R.string.choose_supplier))
-                        },
-                        leadingIcon = { Icon(Icons.Default.Person, null) },
-                        trailingIcon = { if (vm.party != null) Icon(Icons.Default.Close, null, Modifier.clickable { vm.party = null }) },
-                    )
-                    TotalRow(stringResource(R.string.subtotal), vm.subtotal)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumberField(stringResource(R.string.discount), vm.discount, { vm.discount = it }, Modifier.weight(1f))
-                        // Empty = paid in full; the total shows as a hint.
-                        NumberField(stringResource(R.string.paid), vm.paid.orEmpty(), { vm.paid = it.ifEmpty { null } }, Modifier.weight(1f), placeholder = vm.total.toString())
+                Row(Modifier.padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.total) + "  " + rs(vm.total), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        val due = vm.total - vm.paidAmount
+                        if (due > 0) Text(stringResource(R.string.remaining_udhaar) + "  " + rs(due), color = Negative)
+                        if (due < 0) Text(stringResource(R.string.change_to_return) + "  " + rs(-due))
                     }
-                    if (showMethod) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        methods.forEach { m -> FilterChip(vm.method == m, { vm.method = m }, { Text(m) }) }
-                    }
-                    TotalRow(stringResource(R.string.total), vm.total, bold = true)
-                    val due = vm.total - vm.paidAmount
-                    if (due > 0) TotalRow(stringResource(R.string.remaining_udhaar), due, color = Negative)
-                    if (due < 0) TotalRow(stringResource(R.string.change_to_return), -due)
-                    Button(onClick = onSave, Modifier.fillMaxWidth()) { Text(stringResource(R.string.save) + " · " + rs(vm.total)) }
+                    Button(onClick = onSave) { Text(stringResource(R.string.save) + " · " + rs(vm.total)) }
                 }
             }
         }

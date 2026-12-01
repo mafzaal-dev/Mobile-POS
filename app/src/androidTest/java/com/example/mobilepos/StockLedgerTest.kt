@@ -90,6 +90,13 @@ class StockLedgerTest {
         assertEquals(2000, dao.repairPartsCost(0, Long.MAX_VALUE).first())
     }
 
+    @Test fun repairOverpaymentIsChangeNotCredit() = runBlocking {
+        val c = dao.saveParty(Party(type = PartyType.CUSTOMER, name = "D"))
+        val job = dao.saveRepair(RepairJob(customerId = c, device = "X", problem = "Y", advance = 500))
+        dao.deliverRepair(job, labour = 1500, paidNow = 5000) // hands Rs 5000, owes 1000
+        assertEquals(0, balance(c))
+    }
+
     @Test fun cancelledRepairReturnsParts() = runBlocking {
         val bat = dao.saveProduct(Product(name = "Battery", isPart = true), openingQty = 3)
         val c = dao.saveParty(Party(type = PartyType.CUSTOMER, name = "C"))
@@ -98,6 +105,23 @@ class StockLedgerTest {
         assertEquals(1, qty(bat))
         dao.cancelRepair(job)
         assertEquals(3, qty(bat))
+    }
+
+    @Test fun discountedSaleFullReturnNetsToZero() = runBlocking {
+        val p = dao.saveProduct(Product(name = "Glass", costPrice = 100, salePrice = 500), openingQty = 5)
+        val c = dao.saveParty(Party(type = PartyType.CUSTOMER, name = "E"))
+        val item = SaleItem(productId = p, name = "Glass", qty = 2, unitPrice = 500, unitCost = 100)
+        val saleId = dao.createSale(Sale(customerId = c, subtotal = 1000, discount = 100, total = 900, paid = 900), listOf(item))
+        val refund = com.example.mobilepos.ui.returnRefund(1000, 1000, 900)
+        assertEquals(900, refund) // never more than was paid
+        dao.createSale(
+            Sale(customerId = c, subtotal = -1000, discount = -(1000 - refund), total = -refund, paid = -refund, returnOf = saleId),
+            listOf(item.copy(qty = -2)),
+        )
+        assertEquals(0, dao.salesTotal(0, Long.MAX_VALUE).first())
+        assertEquals(0, dao.salesProfit(0, Long.MAX_VALUE).first())
+        assertEquals(0, balance(c))
+        assertEquals(5, qty(p))
     }
 
     @Test fun weightedCostEdges() {

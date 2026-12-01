@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * All shop data access. Every stock change goes through [moveStock] so Product.qty and the
@@ -19,13 +20,21 @@ abstract class ShopDao {
     @Query("SELECT * FROM Category ORDER BY name")
     abstract fun categories(): Flow<List<Category>>
 
-    @Upsert abstract suspend fun saveCategory(c: Category): Long
+    @Upsert protected abstract suspend fun upsertCategory(c: Category): Long
+
+    @Query("SELECT id FROM Category WHERE name = :name COLLATE NOCASE LIMIT 1")
+    protected abstract suspend fun categoryId(name: String): Long?
+
+    /** Adds a category, or returns the existing one with the same name (ignoring case). */
+    @Transaction
+    open suspend fun saveCategory(c: Category): Long = categoryId(c.name.trim()) ?: upsertCategory(c.copy(name = c.name.trim()))
 
     // ---------- Products ----------
     @Query(
         """SELECT * FROM Product WHERE archived = 0
            AND (:q = '' OR name LIKE '%' || :q || '%' OR model LIKE '%' || :q || '%'
-                OR brand LIKE '%' || :q || '%' OR shelf LIKE '%' || :q || '%' OR barcode = :q OR id = :codeId)
+                OR brand LIKE '%' || :q || '%' OR color LIKE '%' || :q || '%' OR shelf LIKE '%' || :q || '%'
+                OR barcode LIKE '%' || :q || '%' OR id = :codeId)
            AND (:categoryId IS NULL OR categoryId = :categoryId)
            AND (:lowOnly = 0 OR qty <= minQty)
            ORDER BY name"""
@@ -106,11 +115,11 @@ abstract class ShopDao {
     abstract fun parties(type: String, q: String): Flow<List<PartyWithBalance>>
 
     @Query(
-        """SELECT date, 'SALE' AS kind, id AS ref, total AS amount, paid FROM Sale WHERE customerId = :id
-           UNION ALL SELECT deliveredAt AS date, 'REPAIR' AS kind, id AS ref, total AS amount, paid FROM RepairJob
+        """SELECT date, 'SALE' AS kind, id AS ref, total AS amount, paid, note FROM Sale WHERE customerId = :id
+           UNION ALL SELECT deliveredAt AS date, 'REPAIR' AS kind, id AS ref, total AS amount, paid, device AS note FROM RepairJob
                      WHERE customerId = :id AND status = 'DELIVERED'
-           UNION ALL SELECT date, 'PURCHASE' AS kind, id AS ref, total AS amount, paid FROM Purchase WHERE supplierId = :id
-           UNION ALL SELECT date, 'PAYMENT' AS kind, id AS ref, 0 AS amount, amount AS paid FROM Payment WHERE partyId = :id
+           UNION ALL SELECT date, 'PURCHASE' AS kind, id AS ref, total AS amount, paid, note FROM Purchase WHERE supplierId = :id
+           UNION ALL SELECT date, 'PAYMENT' AS kind, id AS ref, 0 AS amount, amount AS paid, note FROM Payment WHERE partyId = :id
            ORDER BY date DESC"""
     )
     abstract fun ledger(id: Long): Flow<List<LedgerRow>>
@@ -231,9 +240,12 @@ abstract class ShopDao {
     open suspend fun deliverRepair(jobId: Long, labour: Long, paidNow: Long) {
         val job = repair(jobId) ?: return
         val parts = repairParts(jobId).sumOf { it.unitPrice * it.qty }
+        val total = labour + parts
+        // Cash beyond what is due is change handed back, not credit (an advance above the bill stays owed back).
+        val paid = job.advance + paidNow.coerceIn(0L, (total - job.advance).coerceAtLeast(0L))
         saveRepair(
-            job.copy(status = RepairStatus.DELIVERED, labour = labour, total = labour + parts,
-                paid = job.advance + paidNow, deliveredAt = System.currentTimeMillis())
+            job.copy(status = RepairStatus.DELIVERED, labour = labour, total = total,
+                paid = paid, deliveredAt = System.currentTimeMillis())
         )
     }
 
@@ -314,4 +326,20 @@ fun weightedCost(oldQty: Int, oldCost: Long, addQty: Int, addCost: Long): Long {
     val total = oldQty + addQty
     if (total <= 0) return addCost
     return Math.round((oldQty * oldCost + addQty * addCost).toDouble() / total)
+}
+
+/**
+ * Word-by-word product search: "a54 black" finds a black cover for the Galaxy A54.
+ * SQL narrows by the first word; the rest are matched here against all text fields.
+ */
+fun ShopDao.searchProducts(query: String, categoryId: Long? = null, lowOnly: Boolean = false): Flow<List<Product>> {
+    val words = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val codeId = com.example.mobilepos.util.codeId(words.firstOrNull() ?: "")
+    return products(words.firstOrNull() ?: "", codeId, categoryId, lowOnly).map { list ->
+        if (words.size <= 1) list
+        else list.filter { p ->
+            val text = listOf(p.name, p.model, p.brand, p.color, p.shelf, p.code).joinToString(" ")
+            words.all { text.contains(it, ignoreCase = true) }
+        }
+    }
 }

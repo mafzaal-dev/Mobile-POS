@@ -300,8 +300,8 @@ private fun PinDialog(onDismiss: () -> Unit, onDone: (String) -> Unit) {
         title = { Text(stringResource(R.string.change_pin)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField(stringResource(R.string.pin), pin, { pin = it.take(8) }, Modifier.fillMaxWidth())
-                NumberField(stringResource(R.string.confirm_pin), confirm, { confirm = it.take(8) }, Modifier.fillMaxWidth())
+                PinField(stringResource(R.string.pin), pin) { pin = it }
+                PinField(stringResource(R.string.confirm_pin), confirm) { confirm = it }
                 if (pin.isNotEmpty() && pin.length < 4) Text(stringResource(R.string.pin_too_short), color = Negative)
             }
         },

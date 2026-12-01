@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,6 +62,7 @@ import com.example.mobilepos.App
 import com.example.mobilepos.R
 import com.example.mobilepos.data.Party
 import com.example.mobilepos.data.Product
+import com.example.mobilepos.data.searchProducts
 import com.example.mobilepos.util.Period
 import com.example.mobilepos.util.codeId
 import com.example.mobilepos.util.rs
@@ -74,12 +76,22 @@ private val Green = Color(0xFF0F7B5F)
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xFF6FD8B4))
-    else lightColorScheme(primary = Green, secondary = Color(0xFF3A5F7D))
+    // One green family for buttons, chips and FABs (the defaults are Material purple).
+    val colors = if (isSystemInDarkTheme()) darkColorScheme(
+        primary = Color(0xFF6FD8B4), onPrimary = Color(0xFF00382A),
+        primaryContainer = Color(0xFF00513D), onPrimaryContainer = Color(0xFF8CF5CF),
+        secondary = Color(0xFFB1CCC0), secondaryContainer = Color(0xFF334B42), onSecondaryContainer = Color(0xFFCDE9DC),
+        tertiaryContainer = Color(0xFF334B42), onTertiaryContainer = Color(0xFFCDE9DC),
+    ) else lightColorScheme(
+        primary = Green, primaryContainer = Color(0xFFA6F2D2), onPrimaryContainer = Color(0xFF002117),
+        secondary = Color(0xFF4B635A), secondaryContainer = Color(0xFFCDE9DC), onSecondaryContainer = Color(0xFF072019),
+        tertiaryContainer = Color(0xFFCDE9DC), onTertiaryContainer = Color(0xFF072019),
+    )
     MaterialTheme(colorScheme = colors, content = content)
 }
 
-val Negative = Color(0xFFC62828)
+/** Red for money owed / low stock; the theme's error colour keeps contrast readable in dark mode. */
+val Negative: Color @Composable get() = MaterialTheme.colorScheme.error
 
 /** Screen frame with a title, optional back arrow, actions and FAB. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,6 +105,9 @@ fun Screen(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
+        // Edge-to-edge means the window no longer resizes for the keyboard: pad for it here
+        // so checkout fields and forms stay visible while typing.
+        modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
                 title = { Text(title) },
@@ -192,11 +207,12 @@ fun PeriodChips(selected: Period, onSelect: (Period) -> Unit) {
         Period.TODAY to R.string.today, Period.WEEK to R.string.last_7_days, Period.MONTH to R.string.this_month,
         Period.LAST_MONTH to R.string.last_month, Period.ALL to R.string.all_time,
     )
-    androidx.compose.foundation.lazy.LazyRow(
+    // Wraps instead of scrolling so every period is visible at once.
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
-        items(Period.entries) { p ->
+        Period.entries.forEach { p ->
             FilterChip(selected = p == selected, onClick = { onSelect(p) }, label = { Text(stringResource(labels.getValue(p))) })
         }
     }
@@ -218,7 +234,7 @@ fun ProductPickerDialog(onPick: (Product) -> Unit, onDismiss: () -> Unit, partsF
     val dao = app().dao
     var q by rememberSaveable { mutableStateOf("") }
     var scanning by remember { mutableStateOf(false) }
-    val list by remember(q) { dao.products(q.trim(), codeId(q), null, false) }.collectAsStateWithLifecycle(emptyList())
+    val list by remember(q) { dao.searchProducts(q) }.collectAsStateWithLifecycle(emptyList())
     val sorted = if (partsFirst) list.sortedByDescending { it.isPart } else list
 
     if (scanning) {

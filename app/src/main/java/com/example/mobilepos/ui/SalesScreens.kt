@@ -160,7 +160,9 @@ private fun ReturnDialog(sale: Sale, items: List<SaleItem>, onDismiss: () -> Uni
     var cash by remember { mutableStateOf(true) }
     LaunchedEffect(sale.id) { returned.putAll(dao.returnedQty(sale.id)) }
 
-    val refund = items.sumOf { (picked[it.productId] ?: 0) * it.unitPrice }
+    val gross = items.sumOf { (picked[it.productId] ?: 0) * it.unitPrice }
+    // The sale's discount is shared across its items, so a return gives back what was actually paid.
+    val refund = returnRefund(gross, sale.subtotal, sale.total)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.return_items)) },
@@ -189,7 +191,7 @@ private fun ReturnDialog(sale: Sale, items: List<SaleItem>, onDismiss: () -> Uni
                     val lines = items.filter { (picked[it.productId] ?: 0) > 0 }
                         .map { it.copy(id = 0, saleId = 0, qty = -(picked[it.productId] ?: 0)) }
                     val ret = Sale(
-                        customerId = sale.customerId, subtotal = -refund, total = -refund,
+                        customerId = sale.customerId, subtotal = -gross, discount = -(gross - refund), total = -refund,
                         paid = if (cash || sale.customerId == null) -refund else 0, method = sale.method, returnOf = sale.id,
                     )
                     val newId = dao.createSale(ret, lines)
@@ -221,3 +223,7 @@ fun receiptPdf(context: Context, prefs: Prefs, r: SaleWithName, items: List<Sale
     rc.line().center(prefs.receiptFooter.ifBlank { context.getString(R.string.thank_you) })
     return rc.save(context, "receipt-${s.id}.pdf")
 }
+
+/** Refund for returned goods worth [gross] at list price, scaled by the sale's discount. */
+fun returnRefund(gross: Long, subtotal: Long, total: Long): Long =
+    if (subtotal <= 0) gross else Math.round(gross.toDouble() * total / subtotal)

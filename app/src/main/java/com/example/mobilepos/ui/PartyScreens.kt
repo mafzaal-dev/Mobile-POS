@@ -168,7 +168,8 @@ fun PartyLedgerScreen(id: Long, nav: NavController) {
                     ListItem(
                         headlineContent = { Text(label) },
                         supportingContent = {
-                            Text(dateTime(row.date) + if (row.amount != 0L) " · " + stringResource(R.string.bill_x_paid_y, rs(row.amount), rs(row.paid)) else "")
+                            Text(dateTime(row.date) + (if (row.amount != 0L) " · " + stringResource(R.string.bill_x_paid_y, rs(row.amount), rs(row.paid)) else "") +
+                                (if (row.note.isNotBlank()) " · " + row.note else ""))
                         },
                         trailingContent = {
                             val effect = row.amount - row.paid

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour logo for Android 13+ themed icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.7" android:scaleY="0.7" android:translateX="12.35" android:translateY="15.85">
+        <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M43,23 H63 A8,8 0 0 1 71,31 V76 A8,8 0 0 1 63,84 H43 A8,8 0 0 1 35,76 V31 A8,8 0 0 1 43,23 Z M42,30 H64 A3,3 0 0 1 67,33 V71 A3,3 0 0 1 64,74 H42 A3,3 0 0 1 39,71 V33 A3,3 0 0 1 42,30 Z"/>
+        <path android:strokeColor="#FF000000" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M48.5,46 V43.2 A4.5,4.5 0 0 1 57.5,43.2 V46"/>
+        <path android:fillColor="#FF000000" android:pathData="M44.6,45 H61.4 A1.4,1.4 0 0 1 62.8,46.5 L61.9,64 A1.8,1.8 0 0 1 60.1,65.7 H45.9 A1.8,1.8 0 0 1 44.1,64 L43.2,46.5 A1.4,1.4 0 0 1 44.6,45 Z"/>
+        <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M67,60 H77 A7,7 0 0 1 84,67 V77 A7,7 0 0 1 77,84 H67 A7,7 0 0 1 60,77 V67 A7,7 0 0 1 67,60 Z M66.0,66 H67.0 A0.5,0.5 0 0 1 67.5,66.5 V77.5 A0.5,0.5 0 0 1 67.0,78 H66.0 A0.5,0.5 0 0 1 65.5,77.5 V66.5 A0.5,0.5 0 0 1 66.0,66 Z M69.5,66 H69.7 A0.5,0.5 0 0 1 70.2,66.5 V77.5 A0.5,0.5 0 0 1 69.7,78 H69.5 A0.5,0.5 0 0 1 69,77.5 V66.5 A0.5,0.5 0 0 1 69.5,66 Z M72.1,66 H73.5 A0.5,0.5 0 0 1 74.0,66.5 V77.5 A0.5,0.5 0 0 1 73.5,78 H72.1 A0.5,0.5 0 0 1 71.6,77.5 V66.5 A0.5,0.5 0 0 1 72.1,66 Z M75.9,66 H76.10000000000001 A0.5,0.5 0 0 1 76.60000000000001,66.5 V77.5 A0.5,0.5 0 0 1 76.10000000000001,78 H75.9 A0.5,0.5 0 0 1 75.4,77.5 V66.5 A0.5,0.5 0 0 1 75.9,66 Z M78.3,66 H78.7 A0.5,0.5 0 0 1 79.2,66.5 V77.5 A0.5,0.5 0 0 1 78.7,78 H78.3 A0.5,0.5 0 0 1 77.8,77.5 V66.5 A0.5,0.5 0 0 1 78.3,66 Z"/>
+    </group>
+</vector>
