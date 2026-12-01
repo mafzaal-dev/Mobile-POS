@@ -1,5 +1,6 @@
 package com.example.mobilepos.ui
 
+import androidx.compose.material.icons.filled.Delete
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,9 +106,14 @@ fun SaleDetailScreen(id: Long, nav: NavController) {
     val row by remember { dao.saleFlow(id) }.collectAsStateWithLifecycle(null)
     val items by remember { dao.saleItemsFlow(id) }.collectAsStateWithLifecycle(emptyList())
     var returning by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val r = row ?: return Screen("#$id", onBack = { nav.popBackStack() }) {}
     val s = r.sale
+    if (deleting) ConfirmDialog(stringResource(R.string.confirm_delete_sale, s.id), onConfirm = {
+        scope.launch { dao.deleteSale(s.id); nav.popBackStack() }
+    }, onDismiss = { deleting = false })
     if (returning) ReturnDialog(s, items, onDismiss = { returning = false }) { newId -> nav.navigate("sale/$newId") }
 
     Screen(
@@ -117,6 +123,7 @@ fun SaleDetailScreen(id: Long, nav: NavController) {
             IconButton(onClick = { shareFile(context, receiptPdf(context, app.prefs, r, items)) }) {
                 Icon(Icons.Default.Share, stringResource(R.string.share_receipt))
             }
+            IconButton(onClick = { deleting = true }) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) }
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

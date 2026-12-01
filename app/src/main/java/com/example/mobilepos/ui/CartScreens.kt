@@ -320,6 +320,13 @@ fun PurchaseListScreen(nav: NavController) {
     val dao = app().dao
     val list by remember { dao.purchases() }.collectAsStateWithLifecycle(emptyList())
     var open by remember { mutableStateOf<Long?>(null) }
+    var deleting by remember { mutableStateOf<Long?>(null) }
+    val scope = rememberCoroutineScope()
+    deleting?.let { pid ->
+        ConfirmDialog(stringResource(R.string.confirm_delete_purchase, pid), onConfirm = {
+            scope.launch { dao.deletePurchase(pid); open = null }
+        }, onDismiss = { deleting = null })
+    }
     Screen(
         stringResource(R.string.purchases), onBack = { nav.popBackStack() },
         fab = {
@@ -335,7 +342,10 @@ fun PurchaseListScreen(nav: NavController) {
                     supportingContent = {
                         Column {
                             Text(date(p.date))
-                            if (open == p.id) PurchaseItems(p.id)
+                            if (open == p.id) {
+                                PurchaseItems(p.id)
+                                TextButton(onClick = { deleting = p.id }) { Text(stringResource(R.string.delete), color = Negative) }
+                            }
                         }
                     },
                     trailingContent = {

@@ -1,5 +1,6 @@
 package com.example.mobilepos.ui
 
+import androidx.compose.material.icons.filled.Delete
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -186,6 +187,7 @@ private fun RepairDetailScreen(id: Long, nav: NavController) {
     var addingPart by remember { mutableStateOf(false) }
     var delivering by remember { mutableStateOf(false) }
     var cancelling by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val outOfStock = stringResource(R.string.out_of_stock)
 
@@ -204,6 +206,9 @@ private fun RepairDetailScreen(id: Long, nav: NavController) {
     if (delivering) DeliverDialog(job, partsTotal, onDismiss = { delivering = false }) { labour, paidNow ->
         scope.launch { dao.deliverRepair(id, labour, paidNow) }
     }
+    if (deleting) ConfirmDialog(stringResource(R.string.confirm_delete_repair, id), onConfirm = {
+        scope.launch { dao.deleteRepair(id); nav.popBackStack() }
+    }, onDismiss = { deleting = false })
     if (cancelling) ConfirmDialog(stringResource(R.string.confirm_cancel_repair), onConfirm = { scope.launch { dao.cancelRepair(id) } }, onDismiss = { cancelling = false })
 
     Screen(
@@ -212,6 +217,7 @@ private fun RepairDetailScreen(id: Long, nav: NavController) {
             IconButton(onClick = { shareFile(context, repairSlipPdf(context, app.prefs, r, parts)) }) {
                 Icon(Icons.Default.Share, stringResource(R.string.share_slip))
             }
+            IconButton(onClick = { deleting = true }) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) }
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

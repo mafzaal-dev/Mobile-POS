@@ -60,6 +60,8 @@ data class Party(
     val name: String,
     val phone: String = "",
     val note: String = "",
+    /** Deleted from the lists; kept so past bills and repairs still show the name. */
+    val archived: Boolean = false,
 )
 
 object PartyType {
@@ -116,7 +118,11 @@ data class PurchaseItem(
     val unitCost: Long,
 )
 
-/** Udhaar received from a customer, or payment made to a supplier. */
+/**
+ * A manual khata entry. Positive = money received from a customer / paid to a supplier
+ * (balance goes down). Negative = udhaar given to a customer / bill or charge from a supplier
+ * (balance goes up).
+ */
 @Entity(indices = [Index("partyId")])
 data class Payment(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

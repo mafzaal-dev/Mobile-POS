@@ -259,7 +259,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.backup_hint), style = MaterialTheme.typography.bodySmall)
             Button(onClick = {
                 val stamp = java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", java.util.Locale.US).format(java.util.Date())
-                exportLauncher.launch("mobilepos-backup-$stamp.db")
+                exportLauncher.launch("alharam-backup-$stamp.db")
             }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.backup_now)) }
             OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.restore_backup)) }
 

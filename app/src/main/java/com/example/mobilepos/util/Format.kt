@@ -13,6 +13,23 @@ fun rs(amount: Long): String = (if (amount < 0) "-Rs " else "Rs ") + money.forma
 fun dateTime(millis: Long): String = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US).format(Date(millis))
 fun date(millis: Long): String = SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(millis))
 
+/** Date pickers return UTC midnight; turn that into the same calendar day at local midnight. */
+fun startOfDay(utcMidnight: Long): Long {
+    val utc = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMidnight }
+    return Calendar.getInstance().apply {
+        clear(); set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
+}
+
+/** Picked day + the current time of day, so back-dated entries keep a sensible order. */
+fun withTimeOfNow(utcMidnight: Long): Long {
+    val now = Calendar.getInstance()
+    return Calendar.getInstance().apply {
+        timeInMillis = startOfDay(utcMidnight)
+        set(Calendar.HOUR_OF_DAY, now.get(Calendar.HOUR_OF_DAY)); set(Calendar.MINUTE, now.get(Calendar.MINUTE))
+    }.timeInMillis
+}
+
 /** Parses a typed amount; blanks and junk become 0. */
 fun String.toAmount(): Long = filter { it.isDigit() }.take(12).toLongOrNull() ?: 0
 

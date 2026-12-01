@@ -41,7 +41,7 @@ class SeedDemoData {
         val rnd = Random(42)
 
         app.prefs.apply {
-            shopName = "Al-Madina Mobile Zone"
+            shopName = "Al-Haram"
             shopPhone = "0300-1112233"
             shopAddress = "Shop 14, Hafeez Centre, Gulberg, Lahore"
             receiptFooter = "No return or exchange without receipt"

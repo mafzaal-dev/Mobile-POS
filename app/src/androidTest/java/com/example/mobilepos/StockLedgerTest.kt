@@ -124,6 +124,61 @@ class StockLedgerTest {
         assertEquals(5, qty(p))
     }
 
+    @Test fun manualKhataEntriesAndDeletedParty() = runBlocking {
+        val c = dao.saveParty(Party(type = PartyType.CUSTOMER, name = "F"))
+        dao.insertPayment(Payment(partyId = c, amount = -1000)) // udhaar given
+        assertEquals(1000, balance(c))
+        val got = dao.insertPayment(Payment(partyId = c, amount = 400)) // payment received
+        assertEquals(600, balance(c))
+        dao.deletePayment(got)                                   // undo a wrong entry
+        assertEquals(1000, balance(c))
+        assertEquals(1000, dao.outstanding(PartyType.CUSTOMER).first())
+
+        val s = dao.saveParty(Party(type = PartyType.SUPPLIER, name = "S"))
+        dao.insertPayment(Payment(partyId = s, amount = -2500)) // bill / charge from supplier
+        dao.insertPayment(Payment(partyId = s, amount = 2500))  // paid it
+        assertEquals(0, dao.parties(PartyType.SUPPLIER, "").first().single().balance)
+
+        // Deleting hides the party but keeps their history readable.
+        val sale = dao.createSale(Sale(customerId = c, subtotal = 0, total = 0, paid = 0), emptyList())
+        dao.archiveParty(c)
+        assertEquals(emptyList<Any>(), dao.parties(PartyType.CUSTOMER, "").first())
+        assertEquals("F", dao.saleFlow(sale).first()!!.customerName)
+    }
+
+    @Test fun deletingWrongTransactionsReversesEverything() = runBlocking {
+        val item = dao.saveProduct(Product(name = "Cable", costPrice = 100, salePrice = 300), openingQty = 10)
+        val part = dao.saveProduct(Product(name = "LCD", isPart = true), openingQty = 2)
+        val c = dao.saveParty(Party(type = PartyType.CUSTOMER, name = "G"))
+        val sup = dao.saveParty(Party(type = PartyType.SUPPLIER, name = "H"))
+
+        // Sale on credit + a return against it, then delete the sale.
+        val line = SaleItem(productId = item, name = "Cable", qty = 3, unitPrice = 300, unitCost = 100)
+        val sale = dao.createSale(Sale(customerId = c, subtotal = 900, total = 900, paid = 0), listOf(line))
+        dao.createSale(Sale(customerId = c, subtotal = -300, total = -300, paid = 0, returnOf = sale), listOf(line.copy(qty = -1)))
+        assertEquals(8, qty(item)); assertEquals(600, balance(c))
+        dao.deleteSale(sale)
+        assertEquals(10, qty(item)); assertEquals(0, balance(c))
+        assertEquals(0, dao.salesTotal(0, Long.MAX_VALUE).first())
+
+        // Purchase on credit, then delete it.
+        val pur = dao.createPurchase(Purchase(supplierId = sup, total = 500, paid = 0), listOf(PurchaseItem(productId = item, name = "Cable", qty = 5, unitCost = 100)))
+        assertEquals(15, qty(item))
+        dao.deletePurchase(pur)
+        assertEquals(10, qty(item))
+        assertEquals(0, dao.parties(PartyType.SUPPLIER, "").first().single().balance)
+
+        // Repair using a part, then delete the job.
+        val job = dao.saveRepair(RepairJob(customerId = c, device = "X", problem = "Y"))
+        dao.addRepairPart(RepairPart(jobId = job, productId = part, name = "LCD", qty = 1, unitCost = 0, unitPrice = 0))
+        assertEquals(1, qty(part))
+        dao.deleteRepair(job)
+        assertEquals(2, qty(part))
+        assertNull(dao.repair(job))
+        // The stock ledger still adds up after all the reversals.
+        assertEquals(dao.movements(item).first().sumOf { it.delta }, qty(item))
+    }
+
     @Test fun weightedCostEdges() {
         assertEquals(130, weightedCost(0, 100, 5, 130))   // empty shelf: new cost
         assertEquals(115, weightedCost(8, 100, 8, 130))

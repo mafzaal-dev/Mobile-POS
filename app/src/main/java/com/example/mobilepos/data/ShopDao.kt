@@ -109,7 +109,7 @@ abstract class ShopDao {
            + COALESCE((SELECT SUM(total - paid) FROM Purchase WHERE supplierId = p.id), 0)
            - COALESCE((SELECT SUM(amount) FROM Payment WHERE partyId = p.id), 0)
            ) AS balance
-           FROM Party p WHERE p.type = :type AND (:q = '' OR p.name LIKE '%' || :q || '%' OR p.phone LIKE '%' || :q || '%')
+           FROM Party p WHERE p.type = :type AND p.archived = 0 AND (:q = '' OR p.name LIKE '%' || :q || '%' OR p.phone LIKE '%' || :q || '%')
            ORDER BY balance DESC, p.name"""
     )
     abstract fun parties(type: String, q: String): Flow<List<PartyWithBalance>>
@@ -126,6 +126,13 @@ abstract class ShopDao {
 
     @Insert abstract suspend fun insertPayment(p: Payment): Long
 
+    @Query("DELETE FROM Payment WHERE id = :id")
+    abstract suspend fun deletePayment(id: Long)
+
+    /** Hides a customer/supplier. Their sales, repairs and purchases keep pointing at the row. */
+    @Query("UPDATE Party SET archived = 1 WHERE id = :id")
+    abstract suspend fun archiveParty(id: Long)
+
     // ---------- Sales ----------
     @Insert protected abstract suspend fun insertSale(s: Sale): Long
     @Insert protected abstract suspend fun insertSaleItems(items: List<SaleItem>)
@@ -138,6 +145,28 @@ abstract class ShopDao {
         val type = if (sale.returnOf != null) MoveType.SALE_RETURN else MoveType.SALE
         items.forEach { moveStock(it.productId, -it.qty, type, id) }
         return id
+    }
+
+    @Query("SELECT * FROM Sale WHERE returnOf = :saleId")
+    protected abstract suspend fun returnsOf(saleId: Long): List<Sale>
+    @Query("SELECT * FROM Sale WHERE id = :id")
+    abstract suspend fun sale(id: Long): Sale?
+    @Query("DELETE FROM SaleItem WHERE saleId = :saleId")
+    protected abstract suspend fun deleteSaleItems(saleId: Long)
+    @Query("DELETE FROM Sale WHERE id = :id")
+    protected abstract suspend fun deleteSaleRow(id: Long)
+
+    /**
+     * Deletes a wrongly entered sale (and any returns against it): stock goes back, and since
+     * balances are calculated from sales, the customer's udhaar corrects itself.
+     */
+    @Transaction
+    open suspend fun deleteSale(id: Long) {
+        returnsOf(id).forEach { deleteSale(it.id) }
+        val note = "Sale #$id deleted"
+        saleItems(id).forEach { moveStock(it.productId, it.qty, MoveType.ADJUST, id, note) }
+        deleteSaleItems(id)
+        deleteSaleRow(id)
     }
 
     @Query(
@@ -194,6 +223,22 @@ abstract class ShopDao {
     @Query("SELECT * FROM PurchaseItem WHERE purchaseId = :id")
     abstract fun purchaseItems(id: Long): Flow<List<PurchaseItem>>
 
+    @Query("SELECT * FROM PurchaseItem WHERE purchaseId = :id")
+    abstract suspend fun purchaseItemsList(id: Long): List<PurchaseItem>
+
+    @Query("DELETE FROM PurchaseItem WHERE purchaseId = :id")
+    protected abstract suspend fun deletePurchaseItems(id: Long)
+    @Query("DELETE FROM Purchase WHERE id = :id")
+    protected abstract suspend fun deletePurchaseRow(id: Long)
+
+    /** Deletes a wrongly entered purchase: its stock is taken back off the shelf. Cost price is left as is. */
+    @Transaction
+    open suspend fun deletePurchase(id: Long) {
+        purchaseItemsList(id).forEach { moveStock(it.productId, -it.qty, MoveType.ADJUST, id, "Purchase #$id deleted") }
+        deletePurchaseItems(id)
+        deletePurchaseRow(id)
+    }
+
     // ---------- Repairs ----------
     @Upsert abstract suspend fun saveRepair(j: RepairJob): Long
 
@@ -247,6 +292,16 @@ abstract class ShopDao {
             job.copy(status = RepairStatus.DELIVERED, labour = labour, total = total,
                 paid = paid, deliveredAt = System.currentTimeMillis())
         )
+    }
+
+    @Query("DELETE FROM RepairJob WHERE id = :id")
+    protected abstract suspend fun deleteRepairRow(id: Long)
+
+    /** Deletes a wrongly entered repair job; any parts it used go back to stock. */
+    @Transaction
+    open suspend fun deleteRepair(jobId: Long) {
+        repairParts(jobId).forEach { removeRepairPart(it) }
+        deleteRepairRow(jobId)
     }
 
     /** Cancelling puts used parts back on the shelf. The advance is treated as refunded. */

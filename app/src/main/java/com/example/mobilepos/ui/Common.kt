@@ -202,7 +202,7 @@ fun StatCard(label: String, value: String, modifier: Modifier = Modifier, color:
 }
 
 @Composable
-fun PeriodChips(selected: Period, onSelect: (Period) -> Unit) {
+fun PeriodChips(selected: Period?, onSelect: (Period) -> Unit) {
     val labels = mapOf(
         Period.TODAY to R.string.today, Period.WEEK to R.string.last_7_days, Period.MONTH to R.string.this_month,
         Period.LAST_MONTH to R.string.last_month, Period.ALL to R.string.all_time,
